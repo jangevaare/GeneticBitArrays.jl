@@ -4,7 +4,15 @@ This history was reconstructed from the commits and source changes between
 successive tags. Changes after the latest tag are listed as unreleased, even
 where the package version has already been updated.
 
-## Unreleased (version set to 0.4.0)
+## 0.4.1 (unreleased)
+
+- Avoid temporary arrays for single-character assignment and reduce memory
+  use for scalar indexing. Support substrings, character views, `end`,
+  `eachindex`, copying, and assignment from another sequence of the same type.
+- Make equal sequences usable as interchangeable dictionary keys and set
+  members. Show equal-length ends of long sequences.
+
+## [0.4.0](https://github.com/jangevaare/GeneticBitArrays.jl/compare/v0.3.2...v0.4.0)
 
 - Add optional explicit random number generators to weighted DNA and RNA
   sequence sampling, while keeping calls without an RNG available.

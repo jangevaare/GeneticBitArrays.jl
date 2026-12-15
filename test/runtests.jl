@@ -70,6 +70,42 @@ end
   @test_throws ErrorException rand(RNASeq, Weights(fill(0.25, 3)), 1000)
 end
 
+@testset "Sequence indexing and copying" begin
+  for T in (DNASeq, RNASeq)
+    seq = T("ACG-")
+    @test firstindex(seq) == 1
+    @test lastindex(seq) == 4
+    @test seq[end] == T('-')
+    @test seq[end-1:end] == T("G-")
+    @test eachindex(seq) == 1:4
+    @test isempty(eachindex(T("")))
+    @test T(SubString("NACG-N", 2, 5)) == seq
+    if isdefined(Base, :AnnotatedString)
+      @test T(Base.AnnotatedString("ACG-")) == seq
+    end
+    @test T(view(collect("NACG-N"), 2:5)) == seq
+    @test_throws BoundsError seq[0]
+    @test_throws BoundsError seq[end+1]
+    @test_throws BoundsError setindex!(seq, 'C', 0)
+    @test_throws BoundsError setindex!(seq, 'C', 5)
+    @test_throws ErrorException setindex!(seq, '!', 2)
+    @test seq == T("ACG-")
+
+    duplicate = copy(seq)
+    @test duplicate == seq
+    @test hash(duplicate) == hash(seq)
+    @test duplicate in Set([seq])
+    @test Dict(seq=>42)[T("ACG-")] == 42
+    @test setindex!(duplicate, 'C', 1) === duplicate
+    duplicate[2] = seq[3]
+    duplicate[3:4] = seq[1:2]
+    @test duplicate == T("CGAC")
+    @test seq == T("ACG-")
+    @test_throws DimensionMismatch setindex!(duplicate, seq, 1)
+    @test_throws ErrorException T(falses(3, 2))
+  end
+end
+
 @testset "String conversion" begin
   for (T, alphabet) in ((DNASeq, "NVHMDRWABSYCKGT-"),
                         (RNASeq, "NVHMDRWABSYCKGU-"))
@@ -80,6 +116,7 @@ end
       @test GeneticBitArrays.convert(String, sequence) == text
     end
     @test occursin(alphabet, sprint(show, T(alphabet)))
+    @test endswith(sprint(show, T("A"^13 * "C" * "G"^13)), "A"^13 * "..." * "G"^13)
   end
 end
 

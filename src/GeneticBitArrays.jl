@@ -23,7 +23,7 @@ module GeneticBitArrays
         if size(x, 1) == 4
           return new(x)
         else
-          throw(ErrorException("Invalid input, must be `BitArray{4,n}`"))
+          throw(ErrorException("Invalid input, expected a 4 × n BitMatrix"))
         end
       else
         return new(x)
@@ -39,7 +39,7 @@ module GeneticBitArrays
         if size(x, 1) == 4
           return new(x)
         else
-          throw(ErrorException("Invalid input, must be `BitArray{4,n}`"))
+          throw(ErrorException("Invalid input, expected a 4 × n BitMatrix"))
         end
       else
         return new(x)
@@ -49,6 +49,16 @@ module GeneticBitArrays
 
   function length(x::GeneticSeq)
     return size(x.data, 2)
+  end
+
+  Base.firstindex(x::GeneticSeq) = 1
+  Base.lastindex(x::GeneticSeq) = length(x)
+  Base.keys(x::GeneticSeq) = Base.OneTo(length(x))
+  Base.copy(x::T) where {T <: GeneticSeq} = T(copy(x.data))
+
+  # Preserve the two-dimensional shape without a temporary BitVector.
+  function getindex(x::T, i::Int) where {T <: GeneticSeq}
+    return T(x.data[:, i:i])
   end
 
   function getindex(x::T, i) where {T <: GeneticSeq}
@@ -93,10 +103,10 @@ module GeneticBitArrays
     return bits
   end
 
-  function _bitarray(::Type{T}, x::Union{String, Vector{Char}}) where {T <: GeneticSeq}
+  function _bitarray(::Type{T}, x::Union{AbstractString, AbstractVector{Char}}) where {T <: GeneticSeq}
     bits = BitArray{2}(undef, (4, length(x)))
     for (i, c) in enumerate(x)
-      mask = _mask(T, c)
+      mask = _mask(T, Char(c))
       if mask == 0xff
         throw(ErrorException("Unrecognized $(_seq(T)) `Char` $c at index $i"))
       end
@@ -105,12 +115,16 @@ module GeneticBitArrays
     return bits
   end
 
-  function _bitarray(::Type{T}, x::Char) where {T <: GeneticSeq}
+  function _checkedmask(::Type{T}, x::Char) where {T <: GeneticSeq}
     mask = _mask(T, x)
     if mask == 0xff
       throw(ErrorException("Unrecognized $(_seq(T)) `Char` $x"))
     end
-    return _setmask!(BitArray{2}(undef, (4, 1)), mask, 1)
+    return mask
+  end
+
+  function _bitarray(::Type{T}, x::Char) where {T <: GeneticSeq}
+    return _setmask!(BitArray{2}(undef, (4, 1)), _checkedmask(T, x), 1)
   end
 
   function _bitarray(::Type{T}, x::BitArray{1}) where {T <: GeneticSeq}
@@ -122,6 +136,16 @@ module GeneticBitArrays
 
   DNASeq(x) = DNASeq(_bitarray(DNASeq, x), checkinput=false)
   RNASeq(x) = RNASeq(_bitarray(RNASeq, x), checkinput=false)
+
+  function setindex!(x::T, c::Char, i::Int) where {T <: GeneticSeq}
+    _setmask!(x.data, _checkedmask(T, c), i)
+    return x
+  end
+
+  function setindex!(x::T, a::T, i) where {T <: GeneticSeq}
+    x.data[:, i] = a.data
+    return x
+  end
 
   function setindex!(x::T, a, i) where {T <: GeneticSeq}
     x.data[:,i] = _bitarray(T, a)
@@ -157,13 +181,15 @@ module GeneticBitArrays
     else
       print(io, convert(String, x[1:13]) *
                 "..." *
-                convert(String, x[len-13:len]))
+                convert(String, x[len-12:len]))
     end
   end
 
   function ==(x::T, y::T) where {T <: GeneticSeq}
     return x.data == y.data
   end
+
+  Base.hash(x::T, h::UInt) where {T <: GeneticSeq} = hash(x.data, hash(T, h))
 
   @static if isdefined(Random, :default_rng)
     _default_rng() = Random.default_rng()
