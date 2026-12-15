@@ -25,7 +25,15 @@ pkg> add GeneticBitArrays#master
 ```
 
 ## Use
-Input using `String`, `Vector{Char}` with nucleotides indicated by their [IUPAC code](https://www.bioinformatics.org/sms/iupac.html). You may also construct a sequence with a 4 x n `BitArray` - the same way sequences are represented internally with this package.
+Construct sequences from strings or character vectors, including substrings
+and views, using [IUPAC codes](https://www.bioinformatics.org/sms/iupac.html).
+You can also provide a 4 × n `BitArray`, the internal storage format.
+
+Index with `seq[end]` or `seq[2:4]` and traverse indices with `eachindex(seq)`.
+Assign characters or matching sequences with `seq[1] = 'A'` or
+`seq[2:3] = seq[1:2]`. Use `copy(seq)` for an independent, editable copy.
+Equality and hashing use the sequence content. As with other mutable keys,
+avoid changing a sequence while it is in a `Set` or used as a `Dict` key.
 
 ## Example
 ```
